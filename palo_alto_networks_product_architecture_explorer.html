@@ -1,0 +1,1578 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Palo Alto Networks — Principal Engineer Product Architecture Explorer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            panw: {
+              orange: '#FA582D',
+              orangeHover: '#E0461D',
+              orangeSoft: 'rgba(250, 88, 45, 0.14)',
+              navy: '#0A0F1C',
+              slate: '#111827',
+              card: '#161F33',
+              border: '#25314D',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Custom scrollbar for clean executive telemetry feel */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.25);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(250, 88, 45, 0.65);
+    }
+    .glass-panel {
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    @keyframes fadeSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-detail {
+      animation: fadeSlideIn 0.22s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-[#080D1A] dark:text-slate-100 font-sans antialiased selection:bg-[#FA582D] selection:text-white transition-colors duration-200">
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800/90 bg-white/90 dark:bg-[#0B1120]/90 glass-panel">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-3 min-w-0">
+        <button id="mobileMenuBtn" type="button" aria-label="Toggle product sidebar" class="lg:hidden p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#FA582D] to-[#C83710] flex items-center justify-center shadow-lg shadow-[#FA582D]/20 shrink-0">
+          <!-- Custom Geometric PANW-inspired Emblem -->
+          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2L4.5 9.5l3.2 3.2L12 8.4l4.3 4.3 3.2-3.2L12 2zm0 9.6l-4.3 4.3 4.3 4.3 4.3-4.3-4.3-4.3z"/>
+          </svg>
+        </div>
+        <div class="truncate">
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-base sm:text-lg tracking-tight text-slate-900 dark:text-white">Palo Alto Networks</span>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-[#FA582D]/15 text-[#FA582D] border border-[#FA582D]/30">
+              FY27 ARCHITECTURE
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400 truncate">Principal Engineer Portfolio &amp; Platformization Explorer</p>
+        </div>
+      </div>
+
+      <!-- Right Controls -->
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <div class="hidden xl:flex items-center gap-2 text-xs font-mono text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-900/90 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800">
+          <span>Navigate:</span>
+          <kbd class="px-1.5 py-0.5 bg-white dark:bg-slate-800 rounded border border-slate-300 dark:border-slate-700 text-[10px]">↑</kbd>
+          <kbd class="px-1.5 py-0.5 bg-white dark:bg-slate-800 rounded border border-slate-300 dark:border-slate-700 text-[10px]">↓</kbd>
+          <span class="mx-1">|</span>
+          <span>Search:</span>
+          <kbd class="px-1.5 py-0.5 bg-white dark:bg-slate-800 rounded border border-slate-300 dark:border-slate-700 text-[10px]">/</kbd>
+        </div>
+
+        <button id="openArchitectureModalBtn" type="button" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-[#FA582D] hover:bg-[#E0461D] text-white shadow-md shadow-[#FA582D]/20 transition-all cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V5zm10 0a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zm10 0a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z" />
+          </svg>
+          <span>3-Platform Architecture</span>
+        </button>
+
+        <button id="themeToggleBtn" type="button" aria-label="Toggle color theme" class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-[#FA582D]/50 transition-colors cursor-pointer">
+          <!-- Sun Icon (shown in dark mode) -->
+          <svg id="sunIcon" class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <!-- Moon Icon (shown in light mode) -->
+          <svg id="moonIcon" class="w-4 h-4 block dark:hidden text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Platform Filter Pills Strip -->
+    <div class="border-t border-slate-200/70 dark:border-slate-800/80 bg-slate-100/70 dark:bg-[#0A0F1D]/95">
+      <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar" id="platformPillsContainer">
+        <!-- Populated dynamically via JS -->
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace Container -->
+  <div class="max-w-[1600px] mx-auto flex flex-col lg:flex-row min-h-[calc(100vh-116px)] relative">
+
+    <!-- Mobile Backdrop -->
+    <div id="sidebarBackdrop" class="fixed inset-0 bg-slate-950/60 z-30 hidden lg:hidden backdrop-blur-xs"></div>
+
+    <!-- Left Sidebar: Search & Grouped Product Catalog -->
+    <aside id="productSidebar" class="fixed lg:sticky top-0 lg:top-[116px] left-0 z-40 lg:z-10 w-[330px] sm:w-[360px] lg:w-[370px] shrink-0 h-screen lg:h-[calc(100vh-116px)] bg-white dark:bg-[#0B1120] border-r border-slate-200 dark:border-slate-800/90 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out">
+      <!-- Search Box Header -->
+      <div class="p-4 border-b border-slate-200 dark:border-slate-800/90 space-y-2.5">
+        <div class="relative">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          <input
+            id="searchInput"
+            type="text"
+            placeholder="Filter by product, feature, market..."
+            class="w-full pl-10 pr-9 py-2.5 text-sm rounded-xl bg-slate-100 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-[#FA582D] focus:ring-2 focus:ring-[#FA582D]/20 transition-all"
+          />
+          <button id="clearSearchBtn" type="button" aria-label="Clear search" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 px-1">
+          <span id="productCountLabel">Showing 18 of 18 products</span>
+          <button id="closeMobileSidebarBtn" type="button" class="lg:hidden text-[#FA582D] font-medium">Close</button>
+        </div>
+      </div>
+
+      <!-- Scrollable Product List -->
+      <nav id="productListContainer" aria-label="Palo Alto Networks Products" class="flex-1 overflow-y-auto p-3 space-y-5">
+        <!-- Populated dynamically via JS -->
+      </nav>
+    </aside>
+
+    <!-- Main Detail Pane -->
+    <main id="detailPane" class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 xl:p-10">
+      <!-- Populated dynamically via JS -->
+    </main>
+
+  </div>
+
+  <!-- 3-Platform Architecture Overview Modal -->
+  <div id="architectureModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 sm:p-6 bg-slate-950/75 backdrop-blur-sm">
+    <div class="bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700/90 rounded-2xl max-w-5xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
+      <!-- Modal Header -->
+      <div class="sticky top-0 z-10 flex items-center justify-between px-6 py-4 bg-white/95 dark:bg-[#0F172A]/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+        <div>
+          <span class="text-xs font-mono font-semibold uppercase tracking-wider text-[#FA582D]">Strategic &amp; Technical Blueprint</span>
+          <h2 class="text-xl font-bold text-slate-900 dark:text-white">Palo Alto Networks Three-Platform Architecture</h2>
+        </div>
+        <button id="closeArchitectureModalBtn" type="button" class="p-2 rounded-xl text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-6 space-y-6">
+        <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+          Under CEO Nikesh Arora and CTO Lee Klarich, Palo Alto Networks reorganized around three core software- and AI-driven platforms—<strong>Network &amp; AI Security</strong>, <strong>Cortex</strong>, and <strong>Idira</strong>—unified by a shared <strong>Precision AI</strong> telemetry fabric and <strong>Unit 42</strong> threat intelligence.
+        </p>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <!-- Pillar 1 -->
+          <div class="rounded-2xl p-5 bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 flex flex-col justify-between space-y-4">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-orange-500/15 text-[#FA582D] border border-[#FA582D]/30">PILLAR 01</span>
+                <span class="text-xs font-mono text-slate-500 dark:text-slate-400">$8.35B FY26 Rev</span>
+              </div>
+              <h3 class="text-lg font-bold text-slate-900 dark:text-white">Network &amp; AI Security</h3>
+              <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                Zero-trust inline enforcement across hybrid data centers, cloud workloads, branches, browsers, and enterprise AI inference pipelines.
+              </p>
+              <div class="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-1.5 text-xs">
+                <div class="font-semibold text-slate-700 dark:text-slate-200">Core Stack:</div>
+                <ul class="space-y-1 text-slate-600 dark:text-slate-400 list-disc pl-4">
+                  <li>Strata NGFW (PA / VM / CN-Series)</li>
+                  <li>Prisma SASE &amp; Prisma Access Browser</li>
+                  <li>Prisma AIRS &amp; AI Gateway</li>
+                  <li>Strata Cloud Manager &amp; CDSS</li>
+                </ul>
+              </div>
+            </div>
+            <button type="button" onclick="filterFromModal('network')" class="w-full py-2 px-3 rounded-xl text-xs font-semibold bg-slate-200/80 dark:bg-slate-800 hover:bg-[#FA582D] hover:text-white dark:hover:bg-[#FA582D] text-slate-800 dark:text-slate-200 transition-colors cursor-pointer">
+              Explore Network &amp; AI Products →
+            </button>
+          </div>
+
+          <!-- Pillar 2 -->
+          <div class="rounded-2xl p-5 bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 flex flex-col justify-between space-y-4">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">PILLAR 02</span>
+                <span class="text-xs font-mono text-slate-500 dark:text-slate-400">$1.92B FY26 Rev</span>
+              </div>
+              <h3 class="text-lg font-bold text-slate-900 dark:text-white">Cortex (SecOps &amp; Cloud)</h3>
+              <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                Autonomous, AI-driven Security Operations unifying SIEM, SOAR, XDR, attack surface management, code-to-cloud CNAPP, and Chronosphere observability.
+              </p>
+              <div class="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-1.5 text-xs">
+                <div class="font-semibold text-slate-700 dark:text-slate-200">Core Stack:</div>
+                <ul class="space-y-1 text-slate-600 dark:text-slate-400 list-disc pl-4">
+                  <li>Cortex XSIAM &amp; Cortex AgentiX</li>
+                  <li>Cortex XDR &amp; Cortex XSOAR</li>
+                  <li>Cortex Cloud (CNAPP / CDR)</li>
+                  <li>Cortex Xpanse &amp; Chronosphere</li>
+                </ul>
+              </div>
+            </div>
+            <button type="button" onclick="filterFromModal('cortex')" class="w-full py-2 px-3 rounded-xl text-xs font-semibold bg-slate-200/80 dark:bg-slate-800 hover:bg-emerald-600 hover:text-white dark:hover:bg-emerald-600 text-slate-800 dark:text-slate-200 transition-colors cursor-pointer">
+              Explore Cortex Products →
+            </button>
+          </div>
+
+          <!-- Pillar 3 -->
+          <div class="rounded-2xl p-5 bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 flex flex-col justify-between space-y-4">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-sky-500/15 text-sky-400 border border-sky-500/30">PILLAR 03</span>
+                <span class="text-xs font-mono text-slate-500 dark:text-slate-400">$1.26B Pro Forma</span>
+              </div>
+              <h3 class="text-lg font-bold text-slate-900 dark:text-white">Idira (Identity Security)</h3>
+              <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                Formed from the $25B CyberArk acquisition, securing human privileged users, machine secrets, certificates, and autonomous AI agents with Zero Standing Privilege.
+              </p>
+              <div class="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-1.5 text-xs">
+                <div class="font-semibold text-slate-700 dark:text-slate-200">Core Stack:</div>
+                <ul class="space-y-1 text-slate-600 dark:text-slate-400 list-disc pl-4">
+                  <li>Idira Modern PAM &amp; ZSP</li>
+                  <li>Machine Identity &amp; Secrets Hub</li>
+                  <li>Agentic Identity &amp; MCP Governance</li>
+                  <li>Workforce IAM &amp; Endpoint Privilege</li>
+                </ul>
+              </div>
+            </div>
+            <button type="button" onclick="filterFromModal('idira')" class="w-full py-2 px-3 rounded-xl text-xs font-semibold bg-slate-200/80 dark:bg-slate-800 hover:bg-sky-600 hover:text-white dark:hover:bg-sky-600 text-slate-800 dark:text-slate-200 transition-colors cursor-pointer">
+              Explore Idira Products →
+            </button>
+          </div>
+        </div>
+
+        <!-- Foundational Layer -->
+        <div class="rounded-2xl p-4 bg-gradient-to-r from-[#FA582D]/10 via-slate-900/5 to-sky-500/10 border border-[#FA582D]/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <div class="text-xs font-mono font-bold uppercase tracking-wider text-[#FA582D]">Shared Foundation Across All 3 Platforms</div>
+            <p class="text-xs sm:text-sm text-slate-700 dark:text-slate-300">
+              <strong>Precision AI</strong> (inline ML + deep learning + GenAI) &bull; <strong>Unified Telemetry Data Lake</strong> (Chronosphere Pipeline) &bull; <strong>Unit 42</strong> Threat Intelligence &amp; Frontier AI Defense
+            </p>
+          </div>
+          <button type="button" onclick="filterFromModal('services')" class="shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#FA582D] text-white hover:bg-[#E0461D] transition-colors cursor-pointer">
+            View Unit 42 →
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // PALO ALTO NETWORKS 2026/FY27 COMPREHENSIVE PRODUCT DATASET
+    // =========================================================================
+    const PLATFORMS = [
+      { id: 'all', label: 'All Platforms', shortLabel: 'All (18)', badgeColor: 'orange' },
+      { id: 'network', label: 'Network & AI Security (Strata / Prisma)', shortLabel: 'Network & AI Security', badgeColor: 'orange' },
+      { id: 'cortex', label: 'Cortex (SecOps & Cloud)', shortLabel: 'Cortex', badgeColor: 'emerald' },
+      { id: 'idira', label: 'Idira (Identity Security)', shortLabel: 'Idira Identity', badgeColor: 'sky' },
+      { id: 'services', label: 'Threat Intel & Services', shortLabel: 'Unit 42', badgeColor: 'amber' }
+    ];
+
+    const PRODUCTS = [
+      // -----------------------------------------------------------------------
+      // PILLAR 1: NETWORK & AI SECURITY (STRATA / PRISMA)
+      // -----------------------------------------------------------------------
+      {
+        id: 'strata-ngfw',
+        name: 'Strata Next-Generation Firewalls (NGFW)',
+        shortName: 'Strata NGFW (PA / VM / CN)',
+        platform: 'network',
+        platformLabel: 'Network & AI Security',
+        architecturalRole: 'Inline Layer-7 & AI Enforcement Plane',
+        badges: ['Flagship', 'PAN-OS 12.1'],
+        tagline: 'Application-, user-, device-, and AI-aware zero-trust network security across hardware, virtual, and Kubernetes environments.',
+        executiveSummary: 'The foundational enforcement engine of Palo Alto Networks, Strata NGFW replaces legacy port-based firewalls with single-pass deep packet inspection (App-ID, User-ID, Content-ID, and Device-ID). Running a unified PAN-OS 12.1 architecture across PA-Series appliances, VM-Series virtual firewalls, and CN-Series containerized firewalls, it serves as the primary enterprise beachhead for platformization.',
+        overview: 'At the data plane, Strata NGFW executes a Single-Pass Parallel Processing (SP3) architecture that decrypts TLS 1.3 traffic, classifies Layer-7 applications regardless of port or evasion technique, and applies inline Precision AI threat models in sub-millisecond latency. Hardware PA-Series platforms (from desktop PA-400/1400 models to hyperscale PA-7500 chassis) leverage dedicated FPGAs and network processors for hardware-accelerated SSL/TLS decryption and IPsec, while VM-Series and CN-Series integrate natively with AWS Gateway Load Balancer, Azure vWAN, GCP, and Kubernetes CNI plugins.',
+        features: [
+          {
+            title: 'Single-Pass Parallel Processing (SP3)',
+            desc: 'Performs networking, policy lookup, App-ID classification, TLS decryption, and threat/DLP signature matching in a single stream pass to prevent latency compounding.'
+          },
+          {
+            title: 'App-ID, User-ID & Device-ID',
+            desc: 'Binds security policy to exact Layer-7 applications, directory identities (via Idira/AD/IdP), and IoT/OT device profiles rather than brittle IP addresses and ports.'
+          },
+          {
+            title: 'Hybrid Form-Factor Parity',
+            desc: 'Consistent PAN-OS policy model across PA-Series hardware, VM-Series (public/private cloud), CN-Series (Kubernetes east-west traffic), and Cloud NGFW managed services.'
+          },
+          {
+            title: 'Quantum-Safe Security Readiness',
+            desc: 'Discovers cryptographic posture across encrypted flows, flags vulnerable cipher suites, and translates legacy TLS/VPN tunnels to post-quantum cryptography (PQC).'
+          },
+          {
+            title: 'Inline Precision AI Prevention',
+            desc: 'Executes deep-learning classifiers directly on the firewall data plane to block zero-day command-and-control, polymorphic exploits, and evasive DNS tunneling.'
+          }
+        ],
+        markets: {
+          segments: ['Global 2000 Enterprises', 'Federal & Defense Agencies', 'Financial Services & Healthcare', 'Manufacturing & Critical Infrastructure', 'SMB & Retail Branches'],
+          personas: ['Chief Information Security Officer (CISO)', 'VP of Network Infrastructure', 'Principal Network Security Architect'],
+          displacements: ['Cisco Firepower / Secure Firewall', 'Check Point Quantum', 'Fortinet FortiGate (Enterprise Core)']
+        },
+        integrations: ['strata-cloud-manager', 'cdss', 'prisma-sase', 'iot-ot-security', 'cortex-xsiam', 'idira-modern-pam']
+      },
+      {
+        id: 'strata-cloud-manager',
+        name: 'Strata Cloud Manager (SCM)',
+        shortName: 'Strata Cloud Manager',
+        platform: 'network',
+        platformLabel: 'Network & AI Security',
+        architecturalRole: 'Unified Network Control & AIOps Plane',
+        badges: ['AI-Native', 'Control Plane'],
+        tagline: 'AI-powered cloud management plane unifying policy orchestration, health telemetry, and Strata Copilot across NGFW and SASE.',
+        executiveSummary: 'Strata Cloud Manager (SCM) modernizes and unifies network security operations by consolidating Panorama firewall management and Prisma SASE administration into a single cloud-native control plane. It eliminates configuration drift and proactively prevents outages using predictive AIOps.',
+        overview: 'Architecturally, SCM decouples policy authoring, object hierarchy, and telemetry analytics from individual firewall hardware or Panorama appliances. It ingests continuous health, capacity, and security posture metrics from every PA-Series, VM-Series, and Prisma Access node globally, running predictive models to forecast certificate expirations, throughput bottlenecks, and best-practice deviations while exposing Strata Copilot for natural-language root-cause analysis.',
+        features: [
+          {
+            title: 'Unified NGFW & SASE Policy Engine',
+            desc: 'Define zero-trust security, decryption, and SD-WAN policies once and push consistently across physical data centers, cloud firewalls, and remote Prisma Access users.'
+          },
+          {
+            title: 'Predictive AIOps & Capacity Forecasting',
+            desc: 'Analyzes historical session, CPU, and dataplane buffer telemetry to alert teams up to 7 days before hardware capacity exhaustion or service degradation.'
+          },
+          {
+            title: 'Strata Copilot (GenAI Assistant)',
+            desc: 'Interactive natural-language interface trained on PAN-OS documentation and live tenant telemetry to diagnose traffic drops, audit rulebases, and generate CLI/API fixes.'
+          },
+          {
+            title: 'Automated Best-Practice Assessment',
+            desc: 'Continuously scores tenant rulebases against CIS and PANW security benchmarks, highlighting overly permissive rules and unused shadow policies.'
+          }
+        ],
+        markets: {
+          segments: ['Global 2000 Distributed Enterprises', 'Multi-Region Financial Institutions', 'Managed Security Service Providers (MSSPs)'],
+          personas: ['Director of Network Security', 'NetSecOps Engineering Lead', 'Enterprise Security Architect'],
+          displacements: ['Legacy Panorama On-Premises Appliances', 'Cisco Defense Orchestrator', 'FortiManager']
+        },
+        integrations: ['strata-ngfw', 'prisma-sase', 'cdss', 'prisma-airs', 'cortex-xsiam']
+      },
+      {
+        id: 'prisma-sase',
+        name: 'Prisma SASE (Prisma Access & Prisma SD-WAN)',
+        shortName: 'Prisma SASE',
+        platform: 'network',
+        platformLabel: 'Network & AI Security',
+        architecturalRole: 'Cloud-Delivered Zero Trust Edge & WAN',
+        badges: ['Flagship', 'Gartner Leader'],
+        tagline: 'Single-vendor Secure Access Service Edge converging ZTNA 2.0, SWG, CASB, FWaaS, autonomous SD-WAN, and ADEM.',
+        executiveSummary: 'Prisma SASE delivers consistent zero-trust security and high-performance connectivity to hybrid workforces and branch offices worldwide. Backed by SLA-backed cloud infrastructure across 100+ global locations, it eliminates legacy VPN concentrators and MPLS backhauling.',
+        overview: 'Prisma SASE pairs Prisma Access (a cloud-native Security Service Edge built on hyperscale cloud backbones with dedicated single-tenant dataplanes) with Prisma SD-WAN (an application-defined, autonomous branch fabric). Unlike proxy-only competitors that only inspect HTTP/HTTPS, Prisma Access inspects all ports and protocols via App-ID, enforces continuous post-connect ZTNA 2.0 verification, and embeds Autonomous Digital Experience Monitoring (ADEM) natively in the agent and branch ION appliances.',
+        features: [
+          {
+            title: 'ZTNA 2.0 Continuous Trust Verification',
+            desc: 'Enforces fine-grained least privilege at the application sub-component level and continuously re-evaluates device posture, user behavior, and payload risk after connection.'
+          },
+          {
+            title: 'Autonomous Prisma SD-WAN',
+            desc: 'Layer-7 application-aware path selection across broadband, 5G, and MPLS using ION appliances with automated failover and SaaS jitter/loss remediation.'
+          },
+          {
+            title: 'Native ADEM (Digital Experience Monitoring)',
+            desc: 'Provides hop-by-hop synthetic and real-user telemetry from endpoint Wi-Fi through ISP, SASE gateway, and SaaS application to isolate performance bottlenecks.'
+          },
+          {
+            title: 'All-Port, All-Protocol Cloud Inspection',
+            desc: 'Protects non-web enterprise protocols (SSH, RDP, SMB, custom TCP/UDP) alongside SaaS and web traffic using full PAN-OS security subscriptions.'
+          }
+        ],
+        markets: {
+          segments: ['Global Hybrid Enterprises', 'Retail & Branch-Heavy Organizations', 'Healthcare Systems', 'Public Sector Agencies'],
+          personas: ['VP of Infrastructure & Networking', 'CISO', 'Global Workplace & Connectivity Architect'],
+          displacements: ['Zscaler Internet Access / Private Access (ZIA/ZPA)', 'Netskope', 'Cisco Meraki / Viptela + Umbrella', 'Legacy Pulse Secure / Ivanti VPNs']
+        },
+        integrations: ['prisma-browser', 'strata-cloud-manager', 'strata-ngfw', 'cdss', 'idira-modern-pam', 'cortex-xdr']
+      },
+      {
+        id: 'prisma-browser',
+        name: 'Prisma Access Browser',
+        shortName: 'Prisma Access Browser',
+        platform: 'network',
+        platformLabel: 'Network & AI Security',
+        architecturalRole: 'Last-Mile Workspace & SaaS Enforcement',
+        badges: ['High Growth', 'Talon Tech'],
+        tagline: 'Enterprise-grade zero-trust browser securing SaaS, GenAI apps, and corporate data on both managed and unmanaged/BYOD devices.',
+        executiveSummary: 'Born from the Talon Cyber Security acquisition and deeply integrated into Prisma SASE, Prisma Access Browser turns the web browser into a hardened, policy-controlled workspace. It enables secure contractor, M&A, and BYOD access without shipping laptops or deploying heavy VDI infrastructure.',
+        overview: 'Built on a hardened Chromium engine, Prisma Access Browser executes security controls directly inside the browser rendering and DOM layer—where TLS encryption terminates. This gives security teams granular visibility into web sessions, clipboard actions, file downloads/uploads, screen captures, and generative AI prompts, while routing traffic seamlessly through Prisma Access SASE.',
+        features: [
+          {
+            title: 'Last-Mile Data Loss Prevention (DLP)',
+            desc: 'Blocks unauthorized copy/paste, printing, screenshots, and file exfiltration directly at the browser DOM level before data leaves sanctioned SaaS or GenAI apps.'
+          },
+          {
+            title: 'VDI Replacement for Contractors & BYOD',
+            desc: 'Delivers a isolated, encrypted corporate browser container on unmanaged personal or third-party endpoints, slashing VDI licensing and compute costs.'
+          },
+          {
+            title: 'Inline GenAI & Shadow SaaS Guardrails',
+            desc: 'Detects sensitive source code, PII, or financial data pasted into public LLMs in real time, coaching users or blocking submission based on corporate policy.'
+          },
+          {
+            title: 'Browser-Level Credential & Phishing Defense',
+            desc: 'Prevents credential harvesting on lookalike domains and isolates malicious web payloads inside ephemeral sandboxed renderer processes.'
+          }
+        ],
+        markets: {
+          segments: ['BPO & Contractor-Heavy Enterprises', 'Financial Services & Insurance', 'M&A-Active Corporations', 'Technology & SaaS Providers'],
+          personas: ['CISO', 'VP of End-User Computing (EUC)', 'VP of Digital Workplace'],
+          displacements: ['Citrix / VMware Horizon VDI', 'Island Enterprise Browser', 'Google Chrome Enterprise Premium']
+        },
+        integrations: ['prisma-sase', 'prisma-airs', 'idira-workforce-epm', 'cdss', 'cortex-xsiam']
+      },
+      {
+        id: 'prisma-airs',
+        name: 'Prisma AIRS (AI Runtime Security)',
+        shortName: 'Prisma AIRS',
+        platform: 'network',
+        platformLabel: 'Network & AI Security',
+        architecturalRole: 'End-to-End AI Lifecycle & Inference Guardrails',
+        badges: ['New 2026', 'AI-Native'],
+        tagline: 'Comprehensive "Secure AI by Design" platform protecting AI models, RAG pipelines, AI gateways, and autonomous agents from build to runtime.',
+        executiveSummary: 'Surpassing 1,100 enterprise customers and ~$170M ARR by Q1 FY27, Prisma AIRS (incorporating Protect AI, Koi, and Portkey technologies) provides full-lifecycle AI security. It enables enterprises to adopt LLMs and agentic workflows safely without exposing proprietary data or falling victim to prompt injection.',
+        overview: 'Prisma AIRS spans posture management, supply-chain scanning, automated red teaming, and inline runtime enforcement. At runtime, the Prisma AI Gateway proxies LLM and MCP (Model Context Protocol) traffic—handling up to 3.8 trillion daily tokens across customer deployments—to inspect prompts and model responses in real time for jailbreaks, prompt injections, toxic outputs, sensitive data leakage, and unauthorized tool invocations.',
+        features: [
+          {
+            title: 'Inline AI Runtime & AI Gateway',
+            desc: 'Sits in front of internal and third-party LLMs (OpenAI, Anthropic, Bedrock, Vertex, Applied Compute) to block prompt injection, RAG poisoning, and PII/IP leakage.'
+          },
+          {
+            title: 'AI Model & Supply Chain Security',
+            desc: 'Scans serialized model weights (SafeTensors, Pickle, ONNX) and Hugging Face artifacts for embedded malware, backdoors, and tampering prior to deployment.'
+          },
+          {
+            title: 'Autonomous AI Red Teaming',
+            desc: 'Continuously probes enterprise AI apps and agents with adversarial attack campaigns to uncover system-prompt extraction and guardrail bypasses.'
+          },
+          {
+            title: 'AI Security Posture Management (AI-SPM)',
+            desc: 'Discovers shadow AI models, vector databases, training datasets, and over-privileged agent service accounts across multi-cloud environments.'
+          },
+          {
+            title: 'Agentic & MCP Protocol Firewalling',
+            desc: 'Inspects tool-call payloads between AI agents and enterprise APIs/MCP servers to prevent confused-deputy attacks and unauthorized data mutations.'
+          }
+        ],
+        markets: {
+          segments: ['AI-First Financial & Healthcare Enterprises', 'Cloud-Native Tech & SaaS Firms', 'Global 2000 GenAI Rollouts', 'Defense & Sovereign AI Initiatives'],
+          personas: ['Chief AI Officer (CAIO)', 'CISO', 'VP of AI Platform & ML Engineering'],
+          displacements: ['Lakera', 'Robust Intelligence (Cisco)', 'HiddenLayer', 'CalypsoAI']
+        },
+        integrations: ['strata-ngfw', 'prisma-browser', 'cortex-cloud', 'idira-agentic-identity', 'unit42']
+      },
+      {
+        id: 'cdss',
+        name: 'Cloud-Delivered Security Services (CDSS)',
+        shortName: 'Cloud-Delivered Security Services',
+        platform: 'network',
+        platformLabel: 'Network & AI Security',
+        architecturalRole: 'Inline Precision AI Threat Subscriptions',
+        badges: ['Core ARR Driver', 'Precision AI'],
+        tagline: 'Suite of cloud-native inline security subscriptions—Advanced WildFire, Threat Prevention, URL Filtering, DNS Security, and Enterprise DLP.',
+        executiveSummary: 'CDSS represents the high-margin recurring software engine attached to every Strata NGFW and Prisma SASE deployment. Powered by Precision AI, CDSS shifts threat detection from reactive post-breach signatures to real-time inline prevention.',
+        overview: 'Rather than relying on delayed hash updates, CDSS streams lightweight metadata and unknown payloads from tens of thousands of firewalls and SASE nodes into Palo Alto Networks’ cloud inference clusters. Inline deep learning models classify zero-day exploits, domain generation algorithms (DGAs), phishing kits, and evasive malware within milliseconds, instantly pushing verdict updates globally.',
+        features: [
+          {
+            title: 'Advanced WildFire Malware Analysis',
+            desc: 'Combines inline ML blocking with bare-metal and hypervisor sandboxing to stop zero-day evasive malware, ransomware, and weaponized documents.'
+          },
+          {
+            title: 'Advanced Threat Prevention (Inline IPS)',
+            desc: 'Uses deep learning to detect and block unknown vulnerability exploits and evasive Command-and-Control (C2) channels in real time without signature lag.'
+          },
+          {
+            title: 'Advanced URL Filtering & DNS Security',
+            desc: 'Analyzes web page DOM structures and DNS query patterns inline to block zero-day phishing pages, DNS tunneling, and hijacked domains before first click.'
+          },
+          {
+            title: 'Unified Enterprise DLP',
+            desc: 'Consistent ML-based data classification across NGFW, Prisma SASE, Prisma Browser, and Cortex Cloud to protect PII, PCI, and source code.'
+          }
+        ],
+        markets: {
+          segments: ['All Strata NGFW & Prisma SASE Customers', 'Regulated Financial & Healthcare Orgs', 'Public Sector & Education'],
+          personas: ['Network Security Manager', 'CISO', 'Security Architecture Lead'],
+          displacements: ['Cisco Talos / Umbrella Subscriptions', 'FortiGuard Services', 'Standalone Proxy & Sandbox Vendors']
+        },
+        integrations: ['strata-ngfw', 'prisma-sase', 'strata-cloud-manager', 'prisma-browser', 'unit42']
+      },
+      {
+        id: 'iot-ot-security',
+        name: 'Industrial & IoT/OT Security',
+        shortName: 'Industrial & IoT/OT Security',
+        platform: 'network',
+        platformLabel: 'Network & AI Security',
+        architecturalRole: 'Agentless CPS & Zero-Trust OT Segmentation',
+        badges: ['OT / ICS', 'Zero-Touch'],
+        tagline: 'Agentless visibility, risk scoring, and automated zero-trust micro-segmentation for medical IoT, enterprise smart devices, and industrial ICS/SCADA.',
+        executiveSummary: 'Unpatched medical devices, building automation controllers, and factory PLCs cannot run endpoint agents. Palo Alto Networks Industrial & IoT/OT Security leverages existing NGFW telemetry and ruggedized firewalls to discover, profile, and segment cyber-physical systems without deploying standalone network taps.',
+        overview: 'By parsing industrial protocols (Modbus, DNP3, EtherNet/IP, S7comm, BACnet, DICOM) natively on Strata NGFWs and ruggedized PA-410R/PA-450R appliances, the platform builds behavioral baselines for every connected asset. Precision AI detects anomalous PLC commands or lateral movement and automatically generates least-privilege segmentation policies pushed directly to PAN-OS.',
+        features: [
+          {
+            title: 'Sensorless Asset Discovery & Fingerprinting',
+            desc: 'Identifies exact make, model, firmware version, and CVEs of IoT, IoMT, and OT assets using existing firewall traffic—no dedicated SPAN sensors required.'
+          },
+          {
+            title: 'Automated Zero-Trust Policy Recommendation',
+            desc: 'Learns normal device-to-controller communication patterns and auto-generates granular App-ID/Device-ID segmentation rules for one-click enforcement.'
+          },
+          {
+            title: 'Deep Industrial Protocol Inspection',
+            desc: 'Inspects function codes inside ICS/SCADA protocols to block unauthorized firmware writes, ladder-logic changes, or safety-system overrides.'
+          },
+          {
+            title: 'Ruggedized Hardware Portfolio',
+            desc: 'DIN-rail mountable, fanless PA-Series appliances engineered for extreme temperatures, shock, and vibration in substations and factory floors.'
+          }
+        ],
+        markets: {
+          segments: ['Manufacturing & Automotive', 'Energy, Utilities & Oil/Gas', 'Healthcare Systems (IoMT)', 'Smart Buildings & Logistics'],
+          personas: ['VP of Operational Technology (OT)', 'CISO', 'Healthcare Biomedical Security Director'],
+          displacements: ['Claroty', 'Nozomi Networks', 'Dragos', 'Armis']
+        },
+        integrations: ['strata-ngfw', 'strata-cloud-manager', 'cortex-xsiam', 'cortex-xpanse']
+      },
+
+      // -----------------------------------------------------------------------
+      // PILLAR 2: CORTEX (SECOPS, CLOUD & OBSERVABILITY)
+      // -----------------------------------------------------------------------
+      {
+        id: 'cortex-xsiam',
+        name: 'Cortex XSIAM (Autonomous SOC Platform)',
+        shortName: 'Cortex XSIAM',
+        platform: 'cortex',
+        platformLabel: 'Cortex (SecOps & Cloud)',
+        architecturalRole: 'Autonomous AI-Driven Security Operations Center',
+        badges: ['Flagship', 'SIEM Replacement'],
+        tagline: 'AI-driven security operations platform unifying SIEM, SOAR, XDR, ASM, and CDR into an autonomous, data-lake-first SOC.',
+        executiveSummary: 'Cortex XSIAM (Extended Security Intelligence and Automation Management) is Palo Alto Networks’ answer to legacy, log-hoarding SIEMs that drown analysts in false positives. By stitching telemetry into structured incident stories and automating root-cause remediation, XSIAM reduces Mean Time to Respond (MTTR) from days to minutes.',
+        overview: 'Built on a petabyte-scale cloud data lake integrated with Chronosphere’s Telemetry Pipeline, XSIAM normalizes multi-vendor network, endpoint, cloud, and identity logs into a unified Unified Data Model (UDM). Over 3,000 out-of-the-box analytics detectors and behavioral correlation engines automatically group thousands of raw alerts into high-fidelity incidents, triggering automated SOAR playbooks and Cortex AgentiX workflows.',
+        features: [
+          {
+            title: 'Intelligent Incident Stitching & Alert Reduction',
+            desc: 'Correlates cross-domain alerts across endpoint, firewall, cloud, and identity into single attack-chain incidents, cutting analyst alert volume by >90%.'
+          },
+          {
+            title: 'Native XDR, SOAR & ASM Convergence',
+            desc: 'Eliminates brittle API glue between legacy SIEM, ticketing SOAR, endpoint EDR, and external attack surface tools by running them on one data model.'
+          },
+          {
+            title: 'Chronosphere Telemetry Pipeline Integration',
+            desc: 'Filters, deduplicates, and routes high-volume infrastructure and application logs prior to SIEM ingestion, dramatically lowering storage costs.'
+          },
+          {
+            title: 'Command Center & SLA Automation',
+            desc: 'Provides executive SOC metrics (MTTD, MTTR, automation rate) and auto-learns analyst triage patterns to recommend new suppression and containment rules.'
+          }
+        ],
+        markets: {
+          segments: ['Global 2000 Enterprise SOCs', 'Financial Services & Telecom', 'Federal & Defense Cyber Commands', 'Tier-1 MSSPs'],
+          personas: ['VP of Security Operations', 'SOC Director', 'CISO'],
+          displacements: ['Splunk Enterprise Security (Cisco)', 'IBM QRadar', 'Microsoft Sentinel', 'Exabeam / Securonix']
+        },
+        integrations: ['cortex-agentix', 'cortex-xdr', 'cortex-cloud', 'cortex-xsoar', 'strata-ngfw', 'idira-modern-pam']
+      },
+      {
+        id: 'cortex-xdr',
+        name: 'Cortex XDR (Extended Detection & Response)',
+        shortName: 'Cortex XDR',
+        platform: 'cortex',
+        platformLabel: 'Cortex (SecOps & Cloud)',
+        architecturalRole: 'Endpoint, Identity & Cross-Telemetry Detection',
+        badges: ['Gartner Leader', 'MITRE Top Performer'],
+        tagline: 'Industry-leading endpoint protection (EPP/EDR) fused with network, cloud, and identity analytics to stop sophisticated ransomware and APTs.',
+        executiveSummary: 'A multi-year Leader in the Gartner Magic Quadrant for Endpoint Protection Platforms, Cortex XDR protects Windows, macOS, Linux, and Kubernetes hosts while stitching endpoint process trees with Strata firewall and Idira identity telemetry.',
+        overview: 'The lightweight Cortex XDR agent combines pre-execution local AI malware prevention, behavioral threat protection against fileless/living-off-the-land attacks, and anti-ransomware rollback. In the cloud, XDR’s causality engine reconstructs complete execution chains—linking a malicious browser download or stolen credential directly to lateral SMB/Kerberos movement across the network.',
+        features: [
+          {
+            title: 'Behavioral Threat & Ransomware Protection',
+            desc: 'Monitors process behaviors, memory injections, and file-encryption patterns in real time to terminate ransomware before mass file encryption occurs.'
+          },
+          {
+            title: 'Root-Cause Causality Chains',
+            desc: 'Automatically builds visual process-and-network causality trees showing the exact patient-zero entry vector, child processes, and touched registry/files.'
+          },
+          {
+            title: 'Identity Threat Detection & Response (ITDR)',
+            desc: 'Detects Kerberoasting, Golden Ticket abuse, credential dumping, and anomalous privilege escalations by correlating host telemetry with Idira.'
+          },
+          {
+            title: 'Managed Threat Hunting (Unit 42)',
+            desc: 'Optional 24/7 human threat hunting powered by Unit 42 researchers actively searching tenant telemetry for emerging nation-state TTPs.'
+          }
+        ],
+        markets: {
+          segments: ['Global 2000 & Mid-Market Enterprises', 'Healthcare & Critical Infrastructure', 'Government & Defense Agencies'],
+          personas: ['Director of Endpoint & SecOps', 'CISO', 'Incident Response Lead'],
+          displacements: ['CrowdStrike Falcon', 'Microsoft Defender for Endpoint', 'SentinelOne Singularity', 'Carbon Black']
+        },
+        integrations: ['cortex-xsiam', 'cortex-xsoar', 'idira-workforce-epm', 'prisma-sase', 'unit42']
+      },
+      {
+        id: 'cortex-cloud',
+        name: 'Cortex Cloud (CNAPP & Cloud Detection/Response)',
+        shortName: 'Cortex Cloud',
+        platform: 'cortex',
+        platformLabel: 'Cortex (SecOps & Cloud)',
+        architecturalRole: 'Code-to-Cloud Posture & Runtime Defense',
+        badges: ['Next-Gen Prisma Cloud', 'Code-to-Cloud'],
+        tagline: 'Unified Cloud-Native Application Protection Platform (CNAPP) uniting code security, CSPM, CIEM, DSPM, and real-time Cloud Detection & Response.',
+        executiveSummary: 'Evolving Prisma Cloud into the unified Cortex architecture, Cortex Cloud bridges the gap between DevSecOps posture scanning and real-time SOC runtime defense—securing multi-cloud infrastructure from IDE commit to production Kubernetes clusters.',
+        overview: 'Cortex Cloud combines agentless cloud API/snapshot scanning (CSPM, vulnerability management, Data Security Posture Management, and Cloud Infrastructure Entitlement Management) with lightweight runtime sensors (CWP/CDR). By feeding cloud posture context directly into Cortex XSIAM, it prioritizes the ~1% of vulnerabilities that are actually internet-exposed, unpatched, and actively targeted in runtime.',
+        features: [
+          {
+            title: 'Application Security & IaC Shift-Left',
+            desc: 'Scans Git repositories, CI/CD pipelines, container registries, and Terraform/Helm templates to block secrets and misconfigurations before deployment.'
+          },
+          {
+            title: 'Runtime Cloud Detection & Response (CDR)',
+            desc: 'Detects active container escapes, cryptomining, cloud control-plane API abuse, and lateral workload movement with sub-second runtime blocking.'
+          },
+          {
+            title: 'Data & AI Security Posture (DSPM / AI-SPM)',
+            desc: 'Automatically discovers sensitive S3/Blob/BigQuery data stores and cloud AI pipelines, mapping toxic combinations of public exposure and over-privileged IAM roles.'
+          },
+          {
+            title: 'Attack Path Graph Prioritization',
+            desc: 'Correlates network exposure, software vulnerabilities, and Idira cloud entitlements to highlight exploitable attack paths to crown-jewel databases.'
+          }
+        ],
+        markets: {
+          segments: ['Cloud-Native SaaS & Tech Companies', 'Financial Services Cloud Migrations', 'Global 2000 Multi-Cloud Estates'],
+          personas: ['VP of Cloud Security', 'CISO', 'Head of Platform Engineering & DevSecOps'],
+          displacements: ['Wiz (Google Cloud)', 'CrowdStrike Falcon Cloud Security', 'Orca Security', 'Lacework (Fortinet)']
+        },
+        integrations: ['cortex-xsiam', 'prisma-airs', 'strata-ngfw', 'idira-machine-secrets', 'cortex-xpanse']
+      },
+      {
+        id: 'cortex-xsoar',
+        name: 'Cortex XSOAR (Orchestration & Automation)',
+        shortName: 'Cortex XSOAR',
+        platform: 'cortex',
+        platformLabel: 'Cortex (SecOps & Cloud)',
+        architecturalRole: 'Enterprise Security Workflow Orchestration',
+        badges: ['1,000+ Integrations', 'Automation'],
+        tagline: 'Market-leading security orchestration, automation, and response engine with 1,000+ prebuilt third-party integrations and collaborative War Rooms.',
+        executiveSummary: 'Cortex XSOAR automates repetitive SOC tasks—from phishing triage and threat intelligence enrichment to vulnerability patching—across a heterogeneous enterprise security stack, serving both as a standalone SOAR and the automation backbone of Cortex XSIAM.',
+        overview: 'XSOAR provides a visual and code-driven (Python/JavaScript) playbook engine backed by the largest ecosystem of security content packs (1,000+ integrations across ticketing, IAM, EDR, firewalls, and cloud providers). It includes real-time ChatOps War Rooms for major incident collaboration and a built-in Threat Intel Management (TIM) module that ingests, scores, and pushes IOCs to enforcement points.',
+        features: [
+          {
+            title: '1,000+ Prebuilt Content Packs',
+            desc: 'Turnkey bidirectional integrations with ServiceNow, Jira, Okta, CrowdStrike, AWS, Splunk, and all PANW platforms to orchestrate end-to-end remediation.'
+          },
+          {
+            title: 'Automated Phishing & Alert Triage',
+            desc: 'Detonates suspicious attachments, checks URL/domain reputation, revokes compromised sessions, and purges malicious emails across Exchange/Workspace automatically.'
+          },
+          {
+            title: 'Threat Intelligence Management (TIM)',
+            desc: 'Aggregates global OSINT, commercial feeds, and Unit 42 intelligence, deduplicating and scoring indicators before pushing dynamic blocklists to NGFWs.'
+          },
+          {
+            title: 'Real-Time Incident War Room',
+            desc: 'Collaborative investigation workspace with CLI command execution, automated evidence timeline capture, and audit-ready compliance reporting.'
+          }
+        ],
+        markets: {
+          segments: ['Large Enterprise SOCs', 'Managed Security Service Providers (MSSPs)', 'Financial & Government Incident Teams'],
+          personas: ['SOC Engineering Lead', 'SOAR Architect', 'Director of Incident Response'],
+          displacements: ['Splunk SOAR (Phantom)', 'Swimlane', 'Tines', 'Torq']
+        },
+        integrations: ['cortex-xsiam', 'cortex-agentix', 'cortex-xdr', 'strata-ngfw', 'idira-modern-pam', 'unit42']
+      },
+      {
+        id: 'cortex-xpanse',
+        name: 'Cortex Xpanse (Attack Surface Management)',
+        shortName: 'Cortex Xpanse',
+        platform: 'cortex',
+        platformLabel: 'Cortex (SecOps & Cloud)',
+        architecturalRole: 'Outside-In Internet Discovery & Exposure Management',
+        badges: ['Continuous Discovery', 'M&A Due Diligence'],
+        tagline: 'Continuous outside-in discovery and automated remediation of unknown internet-facing assets, shadow cloud instances, and exposed services.',
+        executiveSummary: 'Cortex Xpanse continuously scans the entire global IPv4/IPv6 internet to map every external asset belonging to an enterprise—uncovering forgotten subsidiaries, rogue cloud buckets, exposed RDP/SSH ports, and expiring certificates before attackers exploit them.',
+        overview: 'Originally built for the U.S. Department of Defense, Xpanse uses internet-scale attribution algorithms to link uncataloged domains, ASNs, cloud IPs, and TLS certificates back to the parent enterprise without requiring agents or credentials. When integrated with Cortex XSIAM and XSOAR, it automatically routes external exposure alerts to asset owners or triggers firewall/cloud-security-group blocks.',
+        features: [
+          {
+            title: 'Global Internet-Scale Attribution',
+            desc: 'Continuously indexes global internet infrastructure to discover shadow IT, M&A acquired assets, and unmonitored cloud accounts outside CMDB inventories.'
+          },
+          {
+            title: 'Zero-Day Exposure Rapid Response',
+            desc: 'Within hours of a critical CVE disclosure (e.g., PAN-OS, Ivanti, Citrix, MOVEit), pinpoints every vulnerable internet-facing instance across the organization.'
+          },
+          {
+            title: 'Automated Exposure Remediation',
+            desc: 'Connects directly to Cortex XSOAR and cloud APIs to auto-create owner tickets or quarantine exposed development databases and open RDP ports.'
+          },
+          {
+            title: 'M&A Cyber Due Diligence',
+            desc: 'Assesses the external security hygiene and exposed attack surface of acquisition targets discreetly prior to deal closure.'
+          }
+        ],
+        markets: {
+          segments: ['U.S. Federal & Defense Agencies', 'Global 2000 & M&A-Active Enterprises', 'Financial Services & Insurance'],
+          personas: ['CISO', 'VP of Threat & Vulnerability Management', 'Enterprise Risk Officer'],
+          displacements: ['CrowdStrike Falcon Surface', 'Mandiant Attack Surface Management (Google)', 'CyCognito', 'censys']
+        },
+        integrations: ['cortex-xsiam', 'cortex-xsoar', 'cortex-cloud', 'iot-ot-security', 'unit42']
+      },
+      {
+        id: 'cortex-agentix',
+        name: 'Cortex AgentiX (Autonomous SOC AI Agents)',
+        shortName: 'Cortex AgentiX',
+        platform: 'cortex',
+        platformLabel: 'Cortex (SecOps & Cloud)',
+        architecturalRole: 'Agentic AI Reasoning & Execution Layer',
+        badges: ['New 2026', 'Agentic AI'],
+        tagline: 'Purpose-built autonomous AI agents that investigate alerts, hunt threats, enrich indicators, and execute audited remediation across the enterprise.',
+        executiveSummary: 'Launched as the agentic intelligence layer atop Cortex XSIAM and XSOAR, Cortex AgentiX moves SOC AI beyond passive chatbot summarization. It deploys specialized, deterministic-guardrailed AI agents that reason across telemetry and execute multi-step response workflows.',
+        overview: 'Trained on billions of real-world incident outcomes from Palo Alto Networks’ own SOC and Unit 42 engagements, Cortex AgentiX pairs LLM reasoning with structured tool execution via MCP and XSOAR connectors. Enterprises can deploy pre-built agents (Phishing Investigator, Threat Hunter, Identity Containment Agent, Cloud Misconfig Fixer) or build custom low-code agents bounded by role-based access and human-in-the-loop approval gates.',
+        features: [
+          {
+            title: 'Turnkey Specialist SOC Agents',
+            desc: 'Pre-trained autonomous agents for alert triage, threat intelligence enrichment, endpoint forensics, and vulnerability prioritization ready out of the box.'
+          },
+          {
+            title: 'Custom Agent Studio with Guardrails',
+            desc: 'Allows SecOps teams to compose custom agents using natural language while enforcing strict blast-radius limits, dry-run modes, and human approval checkpoints.'
+          },
+          {
+            title: 'Cross-Platform Action Execution',
+            desc: 'Executes verified containment steps—such as revoking Idira privileged tokens, isolating Cortex XDR hosts, or updating Strata NGFW blocklists—with full audit trails.'
+          },
+          {
+            title: 'Continuous Feedback Learning Loop',
+            desc: 'Refines agent investigation hypotheses based on analyst feedback and historical incident resolution outcomes without leaking tenant data.'
+          }
+        ],
+        markets: {
+          segments: ['Enterprise SOCs Facing Analyst Shortages', 'High-Volume Financial & Retail SOCs', 'Global MSSPs'],
+          personas: ['VP of Security Operations', 'CISO', 'AI & Automation Architect'],
+          displacements: ['Microsoft Security Copilot', 'Dropzone AI', 'Prophet Security', 'Torq Socrates']
+        },
+        integrations: ['cortex-xsiam', 'cortex-xsoar', 'cortex-xdr', 'idira-agentic-identity', 'prisma-airs']
+      },
+
+      // -----------------------------------------------------------------------
+      // PILLAR 3: IDIRA (IDENTITY SECURITY — CYBERARK ACQUISITION)
+      // -----------------------------------------------------------------------
+      {
+        id: 'idira-modern-pam',
+        name: 'Idira Modern PAM & Zero Standing Privilege',
+        shortName: 'Idira Modern PAM',
+        platform: 'idira',
+        platformLabel: 'Idira (Identity Security)',
+        architecturalRole: 'Privileged Access & Just-in-Time Control Plane',
+        badges: ['Flagship', 'CyberArk Core'],
+        tagline: 'Enterprise Privileged Access Management eliminating standing administrative credentials across cloud consoles, servers, databases, and SaaS.',
+        executiveSummary: 'Anchor of the newly formed Idira Identity Security pillar (created via the $25B CyberArk acquisition), Idira Modern PAM secures high-privilege human access. It replaces static shared admin passwords with ephemeral, just-in-time (JIT) access and full session isolation.',
+        overview: 'Modern attackers no longer hack in—they log in using compromised privileged credentials. Idira Modern PAM vaults and rotates credentials automatically, brokers Zero Standing Privilege (ZSP) ephemeral sessions into AWS/Azure/GCP consoles, Linux/Windows servers, and databases, and records every keystroke and command while streaming privilege anomalies directly into Cortex XSIAM.',
+        features: [
+          {
+            title: 'Zero Standing Privilege (ZSP) & JIT Elevation',
+            desc: 'Grants time-bound, least-privilege access on demand and automatically revokes permissions and destroys temporary cloud IAM roles upon session completion.'
+          },
+          {
+            title: 'Isolated Session Proxy & Recording',
+            desc: 'Proxies SSH, RDP, database, and web console sessions without exposing raw credentials to the end-user endpoint, capturing searchable video and command audit logs.'
+          },
+          {
+            title: 'Automated Credential Vaulting & Rotation',
+            desc: 'Discovers, vaults, and rotates root, domain admin, service, and SaaS super-admin passwords and SSH keys on strict compliance schedules.'
+          },
+          {
+            title: 'Real-Time Session Termination via XSIAM',
+            desc: 'Integrates with Cortex XSIAM and XDR so high-risk behavioral alerts immediately sever active privileged sessions and lock compromised accounts.'
+          }
+        ],
+        markets: {
+          segments: ['Global 2000 Enterprises', 'Banking, Capital Markets & Insurance', 'Federal, Defense & Sovereign Governments', 'Healthcare & Critical Utilities'],
+          personas: ['CISO', 'VP of Identity & Access Management (IAM)', 'Chief Risk & Compliance Officer'],
+          displacements: ['BeyondTrust', 'Delinea', 'HashiCorp Boundary', 'Saviynt PAM']
+        },
+        integrations: ['idira-machine-secrets', 'idira-workforce-epm', 'cortex-xsiam', 'strata-ngfw', 'prisma-sase']
+      },
+      {
+        id: 'idira-machine-secrets',
+        name: 'Idira Machine & Secrets Security',
+        shortName: 'Idira Machine & Secrets',
+        platform: 'idira',
+        platformLabel: 'Idira (Identity Security)',
+        architecturalRole: 'Non-Human Identity, Secrets & PKI Fabric',
+        badges: ['DevSecOps', 'Non-Human ID'],
+        tagline: 'Centralized secrets management, CI/CD credential injection, and automated machine certificate lifecycle management (Conjur + Secrets Hub + Venafi).',
+        executiveSummary: 'Non-human identities—API keys, service accounts, Kubernetes secrets, and TLS certificates—outnumber human employees by more than 45-to-1. Idira Machine & Secrets Security eliminates hardcoded secrets in source code and prevents certificate-induced outages.',
+        overview: 'Unifying enterprise secrets vaulting (Conjur), multi-cloud native secrets synchronization (Secrets Hub), and enterprise PKI/certificate lifecycle management (Venafi technology), this platform gives security teams centralized governance while letting developers consume native AWS Secrets Manager, Azure Key Vault, or Kubernetes APIs seamlessly.',
+        features: [
+          {
+            title: 'Unified Secrets Hub & Multi-Cloud Sync',
+            desc: 'Centrally manages, rotates, and audits secrets across AWS, Azure, GCP, and on-prem CI/CD pipelines (GitHub Actions, GitLab, Jenkins) without developer friction.'
+          },
+          {
+            title: 'Automated Machine Certificate Lifecycle (PKI)',
+            desc: 'Discovers, issues, renews, and crypto-agility-rotates TLS/SSL, mTLS, and code-signing certificates across hybrid estates before expiration.'
+          },
+          {
+            title: 'Workload Identity Federation',
+            desc: 'Replaces static long-lived API keys with short-lived cryptographic workload identities (SPIFFE/OIDC) across Kubernetes pods and serverless functions.'
+          },
+          {
+            title: 'Hardcoded Secret Discovery & Remediation',
+            desc: 'Continuously scans repositories and container layers alongside Cortex Cloud to detect leaked tokens and auto-rotate compromised credentials.'
+          }
+        ],
+        markets: {
+          segments: ['Cloud-Native SaaS & Fintechs', 'Global Banks & Telecoms', 'Large Software Engineering Organizations'],
+          personas: ['VP of Platform Engineering', 'Head of DevSecOps', 'IAM & PKI Architect'],
+          displacements: ['HashiCorp Vault', 'AWS Secrets Manager (Standalone)', 'DigiCert Trust Lifecycle Manager', 'Doppler']
+        },
+        integrations: ['idira-modern-pam', 'idira-agentic-identity', 'cortex-cloud', 'strata-ngfw', 'strata-cloud-manager']
+      },
+      {
+        id: 'idira-agentic-identity',
+        name: 'Idira Agentic Identity Security',
+        shortName: 'Idira Agentic Identity',
+        platform: 'idira',
+        platformLabel: 'Idira (Identity Security)',
+        architecturalRole: 'Autonomous AI Agent & MCP Privilege Governance',
+        badges: ['New 2026', 'AI-Native'],
+        tagline: 'Identity discovery, scoped delegation, and dynamic credential governance for autonomous AI agents, copilots, and MCP tool servers.',
+        executiveSummary: 'As enterprises deploy thousands of autonomous AI agents capable of querying databases, calling APIs, and modifying cloud infrastructure, Idira Agentic Identity Security ensures every AI agent operates with verifiable identity, scoped delegation, and instant kill-switch revocation.',
+        overview: 'Traditional IAM assumes either a static human session or a predictable batch service account—neither fits non-deterministic AI agents acting on behalf of users. Idira issues short-lived, cryptographically bound agentic tokens that encode both the agent’s identity and the delegating human’s permissions, enforcing just-in-time least privilege on every MCP tool invocation and revoking credentials automatically if Prisma AIRS or Cortex detects prompt injection.',
+        features: [
+          {
+            title: 'Shadow AI Agent Discovery & Inventory',
+            desc: 'Identifies autonomous agents, copilots, and MCP tool integrations across cloud platforms, SaaS tenants, and developer environments.'
+          },
+          {
+            title: 'Delegated OAuth / Token Exchange for Agents',
+            desc: 'Enforces "on-behalf-of" authorization so an AI agent can never access data or APIs beyond the specific invoking human user’s entitlements.'
+          },
+          {
+            title: 'Just-in-Time Tool & API Secret Brokering',
+            desc: 'Injects ephemeral, single-task credentials into AI agent execution sandboxes, eliminating static API keys inside agent configuration files.'
+          },
+          {
+            title: 'Behavioral Anomaly Kill-Switch',
+            desc: 'Pairs with Prisma AIRS and Cortex AgentiX to instantly revoke an agent’s tokens if it exhibits abnormal data-exfiltration or recursive tool-loop behavior.'
+          }
+        ],
+        markets: {
+          segments: ['Enterprises Deploying Agentic Workflows', 'Financial Services & Healthcare AI Teams', 'SaaS Platforms Building Embedded Agents'],
+          personas: ['CISO', 'Chief AI Officer', 'Principal Identity & Security Architect'],
+          displacements: ['Custom Homegrown OAuth Wrappers', 'Okta Auth0 for GenAI', 'Astrix Security', 'Oasis Security']
+        },
+        integrations: ['prisma-airs', 'cortex-agentix', 'idira-modern-pam', 'idira-machine-secrets', 'cortex-xsiam']
+      },
+      {
+        id: 'idira-workforce-epm',
+        name: 'Idira Workforce IAM & Endpoint Privilege (EPM)',
+        shortName: 'Idira Workforce & EPM',
+        platform: 'idira',
+        platformLabel: 'Idira (Identity Security)',
+        architecturalRole: 'Workforce Zero Trust & Least-Privilege Endpoint Control',
+        badges: ['Zero Trust', 'Ransomware Defense'],
+        tagline: 'Adaptive workforce SSO/MFA, identity governance (IGA), and Endpoint Privilege Manager (EPM) removing local admin rights without hurting productivity.',
+        executiveSummary: 'Idira Workforce & EPM secures everyday employee identities and endpoints by enforcing phishing-resistant MFA, automating access reviews, and stripping local administrator privileges from Windows and macOS laptops.',
+        overview: 'Removing local admin rights is one of the highest-ROI controls against ransomware and infostealer malware, yet IT teams historically avoided it due to helpdesk ticket spikes. Idira EPM applies policy-driven, just-in-time application elevation and credential-theft blocking on endpoints, while Idira Workforce IAM and IGA govern SaaS lifecycle provisioning and continuous risk-based authentication.',
+        features: [
+          {
+            title: 'Endpoint Privilege Manager (EPM)',
+            desc: 'Removes local admin rights across Windows/macOS fleets while allowing trusted developer tools, printer installs, and approved apps to elevate seamlessly.'
+          },
+          {
+            title: 'Infostealer & Browser Token Protection',
+            desc: 'Blocks unauthorized processes from reading browser cookie stores, LSASS memory, and local credential vaults on employee workstations.'
+          },
+          {
+            title: 'Adaptive Workforce SSO & Phishing-Resistant MFA',
+            desc: 'Enforces FIDO2/WebAuthn passkeys and continuous device/network risk signals alongside Prisma Access and Prisma Browser.'
+          },
+          {
+            title: 'AI-Driven Identity Governance (IGA)',
+            desc: 'Automates joiner-mover-leaver SaaS access provisioning and highlights outlier access entitlements for rapid compliance certification.'
+          }
+        ],
+        markets: {
+          segments: ['Global Enterprises & Mid-Market', 'Healthcare & Retail Workforces', 'Public Sector & Higher Education'],
+          personas: ['CISO', 'VP of Identity & End-User Computing', 'IT Compliance Director'],
+          displacements: ['Okta Workforce Identity', 'Microsoft Entra ID P2', 'SailPoint (IGA)', 'BeyondTrust Privilege Management']
+        },
+        integrations: ['idira-modern-pam', 'prisma-browser', 'prisma-sase', 'cortex-xdr', 'cortex-xsiam']
+      },
+
+      // -----------------------------------------------------------------------
+      // PILLAR 4: THREAT INTELLIGENCE & ADVISORY SERVICES
+      // -----------------------------------------------------------------------
+      {
+        id: 'unit42',
+        name: 'Unit 42 Threat Intelligence, IR & Frontier AI Defense',
+        shortName: 'Unit 42 Threat Intel & IR',
+        platform: 'services',
+        platformLabel: 'Threat Intel & Services',
+        architecturalRole: 'Global Threat Research, Incident Response & Board Advisory',
+        badges: ['Elite Research', 'Frontier AI Defense'],
+        tagline: 'World-renowned threat intelligence team, 24/7 rapid incident response, managed detection (MDR), and Frontier AI red-teaming services.',
+        executiveSummary: 'Unit 42 serves as both Palo Alto Networks’ elite cybersecurity consulting/incident response arm and the human intelligence engine feeding Precision AI models across Strata, Cortex, and Idira.',
+        overview: 'Comprising hundreds of threat researchers, reverse engineers, former nation-state cyber operators, and forensic investigators, Unit 42 handles thousands of global breach investigations annually. Insights from live ransomware and APT engagements are translated directly into automated detections across PANW platforms, while Unit 42 Retainers and Frontier AI Defense services help boards harden cloud, identity, and AI estates proactively.',
+        features: [
+          {
+            title: '24/7 Rapid Incident Response & Ransomware Negotiation',
+            desc: 'On-demand global forensic containment, root-cause investigation, and recovery powered by rapid deployment of Cortex XDR/XSIAM and Idira.'
+          },
+          {
+            title: 'Unit 42 Frontier AI Defense (New 2026)',
+            desc: 'Specialized adversarial AI red teaming, model threat modeling, and governance assessments to harden enterprise LLM and agentic deployments.'
+          },
+          {
+            title: 'Unit 42 Managed Detection & Response (MDR)',
+            desc: '24/7 continuous threat hunting, alert triage, and guided containment delivered directly atop customers’ Cortex XDR and XSIAM deployments.'
+          },
+          {
+            title: 'Proactive Cyber Risk & M&A Assessments',
+            desc: 'Tabletop exercises, Zero Trust architecture roadmaps, and attack-surface due diligence led by seasoned incident commanders.'
+          }
+        ],
+        markets: {
+          segments: ['Fortune 500 Boards & Executive Teams', 'Cyber Insurance Panel Organizations', 'Critical Infrastructure & Healthcare', 'Federal & Allied Governments'],
+          personas: ['CISO', 'General Counsel & Board Risk Committee', 'VP of Security Operations'],
+          displacements: ['Mandiant Consulting (Google Cloud)', 'CrowdStrike Services', 'Deloitte / PwC Cyber Incident Response']
+        },
+        integrations: ['cortex-xsiam', 'cortex-xdr', 'prisma-airs', 'strata-ngfw', 'idira-modern-pam', 'cortex-xpanse']
+      }
+    ];
+
+    // =========================================================================
+    // STATE MANAGEMENT & DOM REFERENCES
+    // =========================================================================
+    let state = {
+      selectedPlatform: 'all',
+      searchQuery: '',
+      selectedProductId: PRODUCTS[0].id
+    };
+
+    const platformPillsContainer = document.getElementById('platformPillsContainer');
+    const productListContainer = document.getElementById('productListContainer');
+    const detailPane = document.getElementById('detailPane');
+    const searchInput = document.getElementById('searchInput');
+    const clearSearchBtn = document.getElementById('clearSearchBtn');
+    const productCountLabel = document.getElementById('productCountLabel');
+
+    // Mobile sidebar controls
+    const productSidebar = document.getElementById('productSidebar');
+    const sidebarBackdrop = document.getElementById('sidebarBackdrop');
+    const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+    const closeMobileSidebarBtn = document.getElementById('closeMobileSidebarBtn');
+
+    // Modal controls
+    const architectureModal = document.getElementById('architectureModal');
+    const openArchitectureModalBtn = document.getElementById('openArchitectureModalBtn');
+    const closeArchitectureModalBtn = document.getElementById('closeArchitectureModalBtn');
+
+    // =========================================================================
+    // HELPER FUNCTIONS
+    // =========================================================================
+    function getPlatformAccentClasses(platformId) {
+      switch (platformId) {
+        case 'network':
+          return {
+            pill: 'bg-orange-500/12 text-[#FA582D] border-[#FA582D]/30',
+            dot: 'bg-[#FA582D]',
+            borderActive: 'border-[#FA582D] bg-orange-500/[0.08] dark:bg-[#FA582D]/[0.12]',
+            headerGradient: 'from-[#FA582D]/15 via-transparent to-transparent'
+          };
+        case 'cortex':
+          return {
+            pill: 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 border-emerald-500/30',
+            dot: 'bg-emerald-500',
+            borderActive: 'border-emerald-500 bg-emerald-500/[0.08] dark:bg-emerald-500/[0.12]',
+            headerGradient: 'from-emerald-500/15 via-transparent to-transparent'
+          };
+        case 'idira':
+          return {
+            pill: 'bg-sky-500/12 text-sky-600 dark:text-sky-400 border-sky-500/30',
+            dot: 'bg-sky-500',
+            borderActive: 'border-sky-500 bg-sky-500/[0.08] dark:bg-sky-500/[0.12]',
+            headerGradient: 'from-sky-500/15 via-transparent to-transparent'
+          };
+        default:
+          return {
+            pill: 'bg-amber-500/12 text-amber-600 dark:text-amber-400 border-amber-500/30',
+            dot: 'bg-amber-500',
+            borderActive: 'border-amber-500 bg-amber-500/[0.08] dark:bg-amber-500/[0.12]',
+            headerGradient: 'from-amber-500/15 via-transparent to-transparent'
+          };
+      }
+    }
+
+    function getFilteredProducts() {
+      const q = state.searchQuery.trim().toLowerCase();
+      return PRODUCTS.filter(product => {
+        const matchesPlatform = state.selectedPlatform === 'all' || product.platform === state.selectedPlatform;
+        if (!matchesPlatform) return false;
+        if (!q) return true;
+
+        const searchableText = [
+          product.name,
+          product.shortName,
+          product.platformLabel,
+          product.architecturalRole,
+          product.tagline,
+          product.executiveSummary,
+          product.overview,
+          ...product.badges,
+          ...product.features.map(f => `${f.title} ${f.desc}`),
+          ...product.markets.segments,
+          ...product.markets.personas,
+          ...product.markets.displacements
+        ].join(' ').toLowerCase();
+
+        return searchableText.includes(q);
+      });
+    }
+
+    function openMobileSidebar() {
+      productSidebar.classList.remove('-translate-x-full');
+      sidebarBackdrop.classList.remove('hidden');
+    }
+
+    function closeMobileSidebar() {
+      productSidebar.classList.add('-translate-x-full');
+      sidebarBackdrop.classList.add('hidden');
+    }
+
+    // =========================================================================
+    // RENDER FUNCTIONS
+    // =========================================================================
+    function renderPlatformPills() {
+      platformPillsContainer.innerHTML = PLATFORMS.map(p => {
+        const isActive = state.selectedPlatform === p.id;
+        const count = p.id === 'all'
+          ? PRODUCTS.length
+          : PRODUCTS.filter(prod => prod.platform === p.id).length;
+
+        const activeStyles = isActive
+          ? 'bg-[#FA582D] text-white border-[#FA582D] shadow-sm shadow-[#FA582D]/25'
+          : 'bg-white dark:bg-slate-900/90 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700';
+
+        return `
+          <button
+            type="button"
+            data-platform="${p.id}"
+            class="platform-pill-btn shrink-0 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer ${activeStyles}"
+          >
+            <span>${p.label}</span>
+            <span class="px-1.5 py-0.2 rounded-full text-[10px] font-mono ${isActive ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'}">
+              ${count}
+            </span>
+          </button>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.platform-pill-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedPlatform = btn.dataset.platform;
+          const filtered = getFilteredProducts();
+          if (filtered.length > 0 && !filtered.some(p => p.id === state.selectedProductId)) {
+            state.selectedProductId = filtered[0].id;
+          }
+          renderAll();
+        });
+      });
+    }
+
+    function renderProductList() {
+      const filtered = getFilteredProducts();
+      productCountLabel.textContent = `Showing ${filtered.length} of ${PRODUCTS.length} products`;
+
+      if (filtered.length === 0) {
+        productListContainer.innerHTML = `
+          <div class="text-center py-10 px-4">
+            <div class="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800/80 mx-auto flex items-center justify-center text-slate-400 mb-3">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </div>
+            <p class="text-sm font-medium text-slate-700 dark:text-slate-300">No matching products</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Try clearing your search or switching platform filters.</p>
+            <button type="button" id="resetFiltersEmptyBtn" class="mt-4 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#FA582D] text-white hover:bg-[#E0461D] cursor-pointer">
+              Reset Filters
+            </button>
+          </div>
+        `;
+        const resetBtn = document.getElementById('resetFiltersEmptyBtn');
+        if (resetBtn) {
+          resetBtn.addEventListener('click', () => {
+            state.selectedPlatform = 'all';
+            state.searchQuery = '';
+            searchInput.value = '';
+            clearSearchBtn.classList.add('hidden');
+            state.selectedProductId = PRODUCTS[0].id;
+            renderAll();
+          });
+        }
+        return;
+      }
+
+      // Group filtered products by platform pillar
+      const groups = [
+        { id: 'network', title: 'Network & AI Security' },
+        { id: 'cortex', title: 'Cortex (SecOps & Cloud)' },
+        { id: 'idira', title: 'Idira (Identity Security)' },
+        { id: 'services', title: 'Threat Intel & Services' }
+      ];
+
+      let html = '';
+      groups.forEach(group => {
+        const items = filtered.filter(p => p.platform === group.id);
+        if (items.length === 0) return;
+
+        const accent = getPlatformAccentClasses(group.id);
+
+        html += `
+          <div class="space-y-1.5">
+            <div class="px-2 flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full ${accent.dot}"></span>
+                <span class="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  ${group.title}
+                </span>
+              </div>
+              <span class="text-[11px] font-mono text-slate-400">${items.length}</span>
+            </div>
+            <div class="space-y-1">
+              ${items.map(item => {
+                const isSelected = item.id === state.selectedProductId;
+                const itemClasses = isSelected
+                  ? `${accent.borderActive} shadow-xs`
+                  : 'border-transparent hover:bg-slate-100/90 dark:hover:bg-slate-900/80';
+
+                return `
+                  <button
+                    type="button"
+                    data-product-id="${item.id}"
+                    class="product-item-btn w-full text-left px-3 py-2.5 rounded-xl border transition-all cursor-pointer group ${itemClasses}"
+                  >
+                    <div class="flex items-start justify-between gap-2">
+                      <span class="text-sm font-semibold leading-snug ${isSelected ? 'text-slate-900 dark:text-white' : 'text-slate-700 dark:text-slate-200 group-hover:text-slate-900 dark:group-hover:text-white'}">
+                        ${item.shortName}
+                      </span>
+                      ${item.badges[0] ? `
+                        <span class="shrink-0 px-1.5 py-0.5 rounded text-[10px] font-mono font-medium bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                          ${item.badges[0]}
+                        </span>
+                      ` : ''}
+                    </div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-1 mt-0.5">
+                      ${item.architecturalRole}
+                    </p>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      });
+
+      productListContainer.innerHTML = html;
+
+      document.querySelectorAll('.product-item-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedProductId = btn.dataset.productId;
+          renderProductList();
+          renderProductDetail();
+          closeMobileSidebar();
+        });
+      });
+    }
+
+    function renderProductDetail() {
+      const product = PRODUCTS.find(p => p.id === state.selectedProductId) || PRODUCTS[0];
+      const accent = getPlatformAccentClasses(product.platform);
+
+      // Resolve integration objects
+      const integratedProducts = product.integrations
+        .map(id => PRODUCTS.find(p => p.id === id))
+        .filter(Boolean);
+
+      // Feature icons palette
+      const featureIcons = [
+        `<svg class="w-5 h-5 text-[#FA582D]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>`,
+        `<svg class="w-5 h-5 text-emerald-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>`,
+        `<svg class="w-5 h-5 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>`,
+        `<svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>`,
+        `<svg class="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>`
+      ];
+
+      detailPane.innerHTML = `
+        <div class="max-w-5xl mx-auto space-y-6 animate-detail">
+
+          <!-- Hero Product Header Card -->
+          <section class="relative overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#0E1629] p-6 sm:p-8 shadow-sm">
+            <div class="absolute inset-0 bg-gradient-to-br ${accent.headerGradient} pointer-events-none"></div>
+            <div class="relative space-y-4">
+              <!-- Badges Row -->
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${accent.pill}">
+                  <span class="w-1.5 h-1.5 rounded-full ${accent.dot}"></span>
+                  ${product.platformLabel}
+                </span>
+                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-mono font-medium bg-slate-100 dark:bg-slate-800/90 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                  ${product.architecturalRole}
+                </span>
+                ${product.badges.map(b => `
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-slate-900/5 dark:bg-white/5 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700/80">
+                    ${b}
+                  </span>
+                `).join('')}
+              </div>
+
+              <!-- Title & Tagline -->
+              <div>
+                <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                  ${product.name}
+                </h1>
+                <p class="mt-2 text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed">
+                  ${product.tagline}
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <!-- Executive Summary & Architectural Overview Grid -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Executive Summary (5 cols) -->
+            <section class="lg:col-span-5 rounded-2xl border border-[#FA582D]/30 bg-gradient-to-b from-[#FA582D]/[0.07] to-white dark:from-[#FA582D]/[0.10] dark:to-[#0E1629] p-6 flex flex-col justify-between">
+              <div class="space-y-3">
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-[#FA582D]"></span>
+                  <h2 class="text-xs font-mono font-bold uppercase tracking-wider text-[#FA582D]">
+                    Executive Summary
+                  </h2>
+                </div>
+                <p class="text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+                  ${product.executiveSummary}
+                </p>
+              </div>
+              <div class="mt-5 pt-4 border-t border-slate-200/80 dark:border-slate-800 flex items-center justify-between text-xs font-mono text-slate-500 dark:text-slate-400">
+                <span>PANW Platform Pillar</span>
+                <span class="font-semibold text-slate-800 dark:text-slate-200">${product.platformLabel}</span>
+              </div>
+            </section>
+
+            <!-- Technical & Architectural Overview (7 cols) -->
+            <section class="lg:col-span-7 rounded-2xl border border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#0E1629] p-6 space-y-3">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+                  </svg>
+                  <h2 class="text-xs font-mono font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Short Architectural &amp; Technical Overview
+                  </h2>
+                </div>
+                <span class="text-[11px] font-mono text-slate-400">Principal Eng. View</span>
+              </div>
+              <p class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                ${product.overview}
+              </p>
+            </section>
+          </div>
+
+          <!-- Main Capabilities & Features Grid -->
+          <section class="space-y-3.5">
+            <div class="flex items-center justify-between px-1">
+              <h2 class="text-sm font-mono font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                Main Capabilities &amp; Technical Features
+              </h2>
+              <span class="text-xs font-mono text-slate-400">${product.features.length} Core Modules</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${product.features.map((feat, idx) => `
+                <div class="rounded-2xl border border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#0E1629] p-5 hover:border-slate-300 dark:hover:border-slate-700 transition-colors">
+                  <div class="flex items-start gap-3.5">
+                    <div class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/80 flex items-center justify-center shrink-0 mt-0.5">
+                      ${featureIcons[idx % featureIcons.length]}
+                    </div>
+                    <div class="space-y-1.5">
+                      <h3 class="text-sm font-bold text-slate-900 dark:text-white">
+                        ${feat.title}
+                      </h3>
+                      <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                        ${feat.desc}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </section>
+
+          <!-- Main Markets, Buyer Personas & Competitive Displacements -->
+          <section class="rounded-2xl border border-slate-200 dark:border-slate-800/90 bg-white dark:bg-[#0E1629] p-6 space-y-5">
+            <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3.5">
+              <h2 class="text-sm font-mono font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                Main Markets, Buyer Personas &amp; Competitive Landscape
+              </h2>
+              <span class="text-xs font-mono text-slate-400">Go-To-Market Intelligence</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <!-- Target Market Segments -->
+              <div class="space-y-2.5">
+                <div class="flex items-center gap-2 text-xs font-mono font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                  <span>Target Market Segments</span>
+                </div>
+                <ul class="space-y-2">
+                  ${product.markets.segments.map(seg => `
+                    <li class="flex items-start gap-2 text-xs sm:text-sm text-slate-700 dark:text-slate-300">
+                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mt-2 shrink-0"></span>
+                      <span>${seg}</span>
+                    </li>
+                  `).join('')}
+                </ul>
+              </div>
+
+              <!-- Primary Buyer Personas -->
+              <div class="space-y-2.5">
+                <div class="flex items-center gap-2 text-xs font-mono font-semibold uppercase tracking-wider text-sky-600 dark:text-sky-400">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+                  </svg>
+                  <span>Primary Buyer Personas</span>
+                </div>
+                <ul class="space-y-2">
+                  ${product.markets.personas.map(persona => `
+                    <li class="flex items-start gap-2 text-xs sm:text-sm text-slate-700 dark:text-slate-300">
+                      <span class="w-1.5 h-1.5 rounded-full bg-sky-500 mt-2 shrink-0"></span>
+                      <span>${persona}</span>
+                    </li>
+                  `).join('')}
+                </ul>
+              </div>
+
+              <!-- Key Competitive Displacements -->
+              <div class="space-y-2.5">
+                <div class="flex items-center gap-2 text-xs font-mono font-semibold uppercase tracking-wider text-[#FA582D]">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+                  </svg>
+                  <span>Primary Competitors Displaced</span>
+                </div>
+                <ul class="space-y-2">
+                  ${product.markets.displacements.map(comp => `
+                    <li class="flex items-start gap-2 text-xs sm:text-sm text-slate-700 dark:text-slate-300">
+                      <span class="w-1.5 h-1.5 rounded-full bg-[#FA582D] mt-2 shrink-0"></span>
+                      <span>${comp}</span>
+                    </li>
+                  `).join('')}
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          <!-- Cross-Platform Ecosystem Integrations Strip -->
+          <section class="rounded-2xl border border-slate-200 dark:border-slate-800/90 bg-slate-100/70 dark:bg-[#0B1120] p-5 sm:p-6 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+              <div class="flex items-center gap-2">
+                <svg class="w-4 h-4 text-[#FA582D]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+                </svg>
+                <h2 class="text-xs font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                  Cross-Platform Ecosystem Integrations
+                </h2>
+              </div>
+              <span class="text-xs text-slate-500 dark:text-slate-400">Click any connected module to inspect its architecture</span>
+            </div>
+
+            <div class="flex flex-wrap gap-2.5 pt-1">
+              ${integratedProducts.map(target => {
+                const targetAccent = getPlatformAccentClasses(target.platform);
+                return `
+                  <button
+                    type="button"
+                    data-jump-id="${target.id}"
+                    class="jump-integration-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-[#111A2E] border border-slate-200 dark:border-slate-700/80 hover:border-[#FA582D] dark:hover:border-[#FA582D] text-slate-800 dark:text-slate-200 shadow-2xs transition-all cursor-pointer group"
+                  >
+                    <span class="w-2 h-2 rounded-full ${targetAccent.dot}"></span>
+                    <span>${target.shortName}</span>
+                    <span class="text-slate-400 group-hover:text-[#FA582D] group-hover:translate-x-0.5 transition-transform">→</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </section>
+
+        </div>
+      `;
+
+      // Attach click handlers for cross-platform integration pills
+      document.querySelectorAll('.jump-integration-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const targetId = btn.dataset.jumpId;
+          // Ensure target is visible by resetting platform filter if needed
+          const targetProd = PRODUCTS.find(p => p.id === targetId);
+          if (targetProd && state.selectedPlatform !== 'all' && state.selectedPlatform !== targetProd.platform) {
+            state.selectedPlatform = 'all';
+          }
+          state.selectedProductId = targetId;
+          renderAll();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+    }
+
+    function renderAll() {
+      renderPlatformPills();
+      renderProductList();
+      renderProductDetail();
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS & KEYBOARD NAVIGATION
+    // =========================================================================
+    searchInput.addEventListener('input', e => {
+      state.searchQuery = e.target.value;
+      clearSearchBtn.classList.toggle('hidden', !state.searchQuery);
+      const filtered = getFilteredProducts();
+      if (filtered.length > 0 && !filtered.some(p => p.id === state.selectedProductId)) {
+        state.selectedProductId = filtered[0].id;
+      }
+      renderProductList();
+      renderProductDetail();
+    });
+
+    clearSearchBtn.addEventListener('click', () => {
+      state.searchQuery = '';
+      searchInput.value = '';
+      clearSearchBtn.classList.add('hidden');
+      renderProductList();
+      renderProductDetail();
+      searchInput.focus();
+    });
+
+    // Theme toggle
+    document.getElementById('themeToggleBtn').addEventListener('click', () => {
+      document.documentElement.classList.toggle('dark');
+    });
+
+    // Mobile sidebar toggle
+    mobileMenuBtn.addEventListener('click', openMobileSidebar);
+    closeMobileSidebarBtn.addEventListener('click', closeMobileSidebar);
+    sidebarBackdrop.addEventListener('click', closeMobileSidebar);
+
+    // 3-Platform Architecture Modal
+    function openModal() {
+      architectureModal.classList.remove('hidden');
+      architectureModal.classList.add('flex');
+    }
+    function closeModal() {
+      architectureModal.classList.add('hidden');
+      architectureModal.classList.remove('flex');
+    }
+    openArchitectureModalBtn.addEventListener('click', openModal);
+    closeArchitectureModalBtn.addEventListener('click', closeModal);
+    architectureModal.addEventListener('click', e => {
+      if (e.target === architectureModal) closeModal();
+    });
+
+    window.filterFromModal = function(platformId) {
+      closeModal();
+      state.selectedPlatform = platformId;
+      state.searchQuery = '';
+      searchInput.value = '';
+      clearSearchBtn.classList.add('hidden');
+      const filtered = getFilteredProducts();
+      if (filtered.length > 0) {
+        state.selectedProductId = filtered[0].id;
+      }
+      renderAll();
+    };
+
+    // Keyboard shortcuts (Up/Down arrows to cycle products, '/' to focus search, 'Esc' to close modal)
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        closeModal();
+        closeMobileSidebar();
+        return;
+      }
+
+      if (e.key === '/' && document.activeElement !== searchInput) {
+        e.preventDefault();
+        searchInput.focus();
+        return;
+      }
+
+      if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && document.activeElement !== searchInput) {
+        const filtered = getFilteredProducts();
+        if (filtered.length === 0) return;
+        e.preventDefault();
+        const currentIdx = filtered.findIndex(p => p.id === state.selectedProductId);
+        let nextIdx = 0;
+        if (e.key === 'ArrowDown') {
+          nextIdx = currentIdx < filtered.length - 1 ? currentIdx + 1 : 0;
+        } else {
+          nextIdx = currentIdx > 0 ? currentIdx - 1 : filtered.length - 1;
+        }
+        state.selectedProductId = filtered[nextIdx].id;
+        renderProductList();
+        renderProductDetail();
+
+        // Scroll active item smoothly into view inside sidebar
+        const activeBtn = productListContainer.querySelector(`[data-product-id="${state.selectedProductId}"]`);
+        if (activeBtn) {
+          activeBtn.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }
+      }
+    });
+
+    // Initial render
+    renderAll();
+  </script>
+</body>
+</html>
